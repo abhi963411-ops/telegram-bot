@@ -1,0 +1,17 @@
+[project]
+name = "tdsiitmbot-agent"
+version = "0.1.0"
+description = "24/7 Autonomous Telegram Userbot Agent for @tdsiitmbot (IIT Madras TDS)"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "google-genai>=1.0.0",
+    "httpx>=0.27.0",
+    "pydantic>=2.7.0",
+    "python-dotenv>=1.0.1",
+    "telethon>=1.36.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

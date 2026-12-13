@@ -1,0 +1,20 @@
+services:
+  tdsiitmbot-agent:
+    build: .
+    container_name: tdsiitmbot-agent
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - PORT=8080
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./data:/app/data
+      - ./workspace:/app/workspace
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
