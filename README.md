@@ -40,7 +40,7 @@ Check health anytime at `http://<SERVER_IP>:8080/health` (or dashboard at `/`).
 ### Option B: Railway / Render / Fly.io / Koyeb
 1. Push this repo (never `.env`) to GitHub.
 2. Create a new service from the repo using the included `Dockerfile`.
-3. Set environment variables in the platform dashboard (`TELEGRAM_API_ID`, `TELEGRAM_API_HASH`, `TELEGRAM_SESSION`, `TARGET_BOT=tdsiitmbot`, `GEMINI_API_KEY`, `GEMINI_MODEL=gemini-2.5-flash`, `RUN_TEST_AGENT_ON_FIRST_START=true`).
+3. Set environment variables in the platform dashboard (`TELEGRAM_API_ID`, `TELEGRAM_API_HASH`, `TELEGRAM_SESSION`, `TARGET_BOT=tdsiitmbot`, `GEMINI_API_KEY`, `GEMINI_MODEL=gemini-3.5-flash-lite`, `RUN_TEST_AGENT_ON_FIRST_START=true`).
 4. Deploy — on first boot it connects to Telegram, sends `/test_agent` to `@tdsiitmbot`, and monitors 24/7.
 
 ### Option C: Direct Linux (`systemd`)

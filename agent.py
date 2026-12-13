@@ -102,7 +102,7 @@ def load_settings() -> Settings:
         targets=targets,
         primary_target=targets[0],
         gemini_api_key=gemini_api_key,
-        gemini_model=os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip(),
+        gemini_model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip(),
         github_token=os.getenv("GITHUB_TOKEN", "").strip(),
         run_test_agent_on_first_start=os.getenv(
             "RUN_TEST_AGENT_ON_FIRST_START", "true"
