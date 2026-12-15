@@ -167,6 +167,7 @@ Core rules:
    - Set is_question=False for acknowledgments, welcome banners, "Correct!", "Incorrect", score updates, or status notices.
 2. Follow EVERY instruction in the question strictly:
    - Obey exact output formats (JSON, CSV, single number, exact rounding/decimal places, URL, code, lowercase/uppercase, etc.).
+   - If the message asks you to reply with a command prefix (such as `/test_agent <answer>`), you MUST include that exact command prefix in `answer`.
    - Never add extra commentary like "The answer is:" unless the instructions ask for an explanation.
 3. Use your tools whenever accuracy depends on calculation, parsing, attached files, URLs, or GitHub:
    - Call `run_python` for math, statistics, dates, hashes, base64, JSON/CSV/SQL/regex, or parsing downloaded attachments in the message workspace.
@@ -433,6 +434,41 @@ async def build_message_parts(
     return [prompt_text, *parts]
 
 
+async def generate_with_retry(
+    gemini_client: genai.Client,
+    primary_model: str,
+    contents: list[Any],
+    config: types.GenerateContentConfig,
+    max_attempts: int = 6,
+):
+    """Call Gemini generate_content with exponential backoff on 503/429 transient errors."""
+    fallback_raw = os.getenv("GEMINI_FALLBACK_MODELS", "")
+    models = [primary_model] + [m.strip() for m in fallback_raw.split(",") if m.strip()]
+    last_err: Exception | None = None
+
+    for attempt in range(max_attempts):
+        model = models[min(attempt, len(models) - 1)]
+        try:
+            return await gemini_client.aio.models.generate_content(
+                model=model,
+                contents=contents,
+                config=config,
+            )
+        except Exception as e:
+            last_err = e
+            err_txt = str(e).upper()
+            if any(k in err_txt for k in ("503", "429", "UNAVAILABLE", "RESOURCE_EXHAUSTED", "500")):
+                delay = min(30, 2 ** (attempt + 1))
+                log.warning(
+                    f"Gemini transient error ({model}, attempt {attempt + 1}/{max_attempts}); "
+                    f"retrying in {delay}s: {str(e)[:120]}"
+                )
+                await asyncio.sleep(delay)
+                continue
+            raise
+    raise last_err  # type: ignore[misc]
+
+
 async def solve_message(
     gemini_client: genai.Client,
     settings: Settings,
@@ -455,10 +491,11 @@ async def solve_message(
 
         # Stage 1: Allow tool calls (Python, HTTP fetch, GitHub API) to solve accurately
         for turn in range(settings.max_tool_turns):
-            resp = await gemini_client.aio.models.generate_content(
-                model=settings.gemini_model,
-                contents=contents,
-                config=types.GenerateContentConfig(
+            resp = await generate_with_retry(
+                gemini_client,
+                settings.gemini_model,
+                contents,
+                types.GenerateContentConfig(
                     system_instruction=SYSTEM_PROMPT,
                     tools=[TOOL_DECLARATIONS],
                     temperature=0.1,
@@ -519,10 +556,11 @@ async def solve_message(
                 ],
             )
         )
-        final_resp = await gemini_client.aio.models.generate_content(
-            model=settings.gemini_model,
-            contents=contents,
-            config=types.GenerateContentConfig(
+        final_resp = await generate_with_retry(
+            gemini_client,
+            settings.gemini_model,
+            contents,
+            types.GenerateContentConfig(
                 system_instruction=SYSTEM_PROMPT,
                 response_mime_type="application/json",
                 response_schema=AgentDecision,
